@@ -1,40 +1,42 @@
 package com.example.myapp
 
-import android.content.Context
-import com.example.myapp.security.PermissionManager
-import com.example.myapp.security.SessionManager
-import com.example.myapp.ui.DemoScreen
-import com.example.myapp.ui.PermissionScreen
-import com.example.myapp.service.DemoForegroundService
-import androidx.appcompat.app.AppCompatActivity
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Button
+import android.widget.LinearLayout
+import com.example.myapp.security.PermissionManager
+import com.example.myapp.security.SessionManager
+import com.example.myapp.ui.PermissionScreen
+import com.example.myapp.ui.StatusView
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
+    private val permissionManager by lazy { PermissionManager(this) }
+    private val sessionManager by lazy { SessionManager(this) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
 
-        // Check if permissions are granted
-        if (PermissionManager.isCameraPermissionGranted(this) && 
-PermissionManager.isMicrophonePermissionGranted(this)) {
-            // Start demo screen
-            startActivity(Intent(this, DemoScreen::class.java))
-        } else {
-            // Show permission screen
-            startActivity(Intent(this, PermissionScreen::class.java))
+        val statusView = StatusView(this)
+        val permissionScreen = PermissionScreen(this) {
+            permissionManager.requestRequiredPermissions(this)
+        }
+        val openDemoButton = Button(this).apply {
+            text = "Ouvrir la démonstration"
+            setOnClickListener {
+                sessionManager.startSession()
+                startActivity(Intent(this@MainActivity, DemoActivity::class.java))
+            }
         }
 
-        // Check session status
-        val sessionManager = SessionManager()
-        if (sessionManager.isSessionActive()) {
-            // Session is active
-        } else {
-            // Save new session
-            sessionManager.saveSession("session123")
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 64, 48, 48)
+            addView(statusView)
+            addView(permissionScreen)
+            addView(openDemoButton)
         }
-
-        // Start foreground service for streaming
-        startService(Intent(this, DemoForegroundService::class.java))
+        setContentView(root)
+        statusView.updateStatus(permissionManager.hasAllPermissions(), sessionManager.isActive())
     }
 }

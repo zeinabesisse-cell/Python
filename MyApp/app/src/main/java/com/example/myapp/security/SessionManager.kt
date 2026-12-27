@@ -1,18 +1,17 @@
 package com.example.myapp.security
 
-class SessionManager {
-    // Gestion des sessions utilisateur
-    fun saveSession(sessionId: String) {
-        // Logique pour sauvegarder une session
+import android.content.Context
+
+class SessionManager(context: Context) {
+    private val prefs = context.getSharedPreferences("myapp_session", Context.MODE_PRIVATE)
+
+    fun startSession() {
+        prefs.edit().putBoolean("active", true).apply()
     }
 
-    fun getSession(): String? {
-        // Logique pour récupérer une session
-        return null
+    fun stopSession() {
+        prefs.edit().putBoolean("active", false).apply()
     }
 
-    fun isSessionActive(): Boolean {
-        // Logique pour vérifier si une session est active
-        return false
-    }
+    fun isActive(): Boolean = prefs.getBoolean("active", false)
 }
